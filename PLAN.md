@@ -14,6 +14,7 @@ The lamp already works. Each stage keeps it working.
 - How to set up the Mac sound (BlackHole), Python and the Arduino.
 - Say that the lyrics mode sends the song title and artist to lrclib.net.
 - `--demo` and `--preview`, so anyone can try it without the lamp.
+- A web page with a drawn lamp, and a moving picture for the README.
 
 ## 3. Video and GitHub
 

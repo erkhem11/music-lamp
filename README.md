@@ -3,9 +3,17 @@
 A lamp that moves with the music on my Mac. In **lyrics mode**, its color follows
 the meaning of the words being sung: pink for love, blue for sad, yellow for happy.
 
+![A drawn lamp changes color with the mood of each made-up line](docs/demo.svg)
+
 I'm Erkhembileg, and I built this with help from Claude.
 
-## Try it without the lamp
+## Try it in the browser
+
+Download this folder and open `web/index.html` with a double click. Write a line, and
+the drawn lamp takes the color of its mood and shows which words decided it. The page
+works without internet. What you write is not sent or saved.
+
+## Try it in the Terminal
 
 The demo makes up its own beat and its own lines, plays no sound, and shows the
 light in the Terminal. It only needs Python 3 and `numpy`. The other two packages
@@ -32,7 +40,13 @@ A line with no known words keeps the last color. If there are no lyrics, the lam
 follows the singing voice instead.
 
 This is simple word matching, not real understanding. It misses jokes and stories,
-and it only knows English words. You can add your own words in `moods.py`.
+and it only knows English words. You can add your own words
+in `moods.py`. Then update the page and the picture:
+
+```bash
+~/.venvs/music_light/bin/python -m tools.make_web_moods
+~/.venvs/music_light/bin/python -m tools.make_demo_svg
+```
 
 ## Run it with the lamp
 
@@ -71,7 +85,8 @@ Arduino pins: red 10, green 11, blue 9.
 
 ## Tests
 
-They need no lamp, microphone or internet:
+They need no lamp, microphone or internet. Two of them also need Node, to check that
+the page finds the same moods as the lamp. Without Node they are skipped.
 
 ```bash
 ~/.venvs/music_light/bin/python -m unittest
