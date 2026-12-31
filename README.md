@@ -13,9 +13,11 @@ I'm Erkhembileg, and I built this with help from Claude.
 
 ## Try it in the browser
 
-Download this folder and open `web/index.html` with a double click. Write a line, and
-the drawn lamp takes the color of its mood and shows which words decided it. The page
-works without internet. What you write is not sent or saved.
+**[Open the live page](https://erkhem11.github.io/music-lamp/).** Write a line, and the
+drawn lamp takes the color of its mood and shows which words decided it. What you write
+is not sent or saved.
+
+It also works without internet: download this folder and double-click `web/index.html`.
 
 ## Try it in the Terminal
 
