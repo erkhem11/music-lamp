@@ -52,8 +52,9 @@ class FakeSerial:
 class FakeStream:
     """Plays an array, then acts like someone pressed Ctrl+C."""
 
-    def __init__(self, sound):
+    def __init__(self, sound, clock):
         self.sound = sound
+        self.clock = clock
         self.place = 0
 
     def __enter__(self):
@@ -65,6 +66,7 @@ class FakeStream:
     def read(self, count):
         data = self.sound[self.place:self.place + count]
         self.place += count
+        self.clock[0] += count / RATE
         if len(data) < count:
             raise KeyboardInterrupt
         return data, False
@@ -77,13 +79,19 @@ def run_program(*options, sound=None, mood_hue=None, sleep=None, printed=None):
     """
     port = FakeSerial()
     sound = made_up_song() if sound is None else sound
+    clock = [100.0]                # pretend seconds, moved by sleeping and listening
+
+    def pretend_sleep(seconds):
+        clock[0] += seconds
+        if sleep:
+            sleep(seconds)
 
     def query_devices(device=None, kind=None):
         return {"name": "fake input", "index": 0, "default_samplerate": float(RATE),
                 "max_input_channels": sound.shape[1]}
 
     fake_audio = types.SimpleNamespace(query_devices=query_devices,
-                                       InputStream=lambda **_: FakeStream(sound))
+                                       InputStream=lambda **_: FakeStream(sound, clock))
 
     def fake_follower(analyzer, song=None):
         analyzer.mood_hue = mood_hue
@@ -91,7 +99,8 @@ def run_program(*options, sound=None, mood_hue=None, sleep=None, printed=None):
 
     with mock.patch.dict(sys.modules, sounddevice=fake_audio), \
             mock.patch("serial.Serial", return_value=port), \
-            mock.patch("time.sleep", sleep or (lambda _: None)), \
+            mock.patch("time.sleep", pretend_sleep), \
+            mock.patch("time.monotonic", lambda: clock[0]), \
             mock.patch("music_light.LyricsFollower", fake_follower), \
             mock.patch("sys.stdin", io.StringIO("")), \
             mock.patch("sys.argv", ["music_light.py", "--port", "fake", *options]), \

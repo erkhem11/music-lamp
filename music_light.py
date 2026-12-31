@@ -12,6 +12,7 @@ python music_light.py --smooth           the normal mode with softer blending
 python music_light.py --test             no audio, cycles red/green/blue
 python music_light.py --list             shows audio devices and ports
 
+Add --calm to keep the light at 3 flashes a second or less (--demo always does).
 Add --preview to see the light in the Terminal instead of on the lamp.
 Close the Arduino Serial Monitor first, or the port will be busy.
 """
@@ -21,11 +22,15 @@ import threading
 import time
 
 from arduino import find_port, packet
+from calm import Calm
 from demo import RATE, Demo
 from lyrics import LyricsFollower
 from preview import Preview
 from sound import BLOCK, Analyzer, SmoothAnalyzer
 from styles import STYLES, StyleAnalyzer, switch_style
+
+WARNING = ("Warning: the light can flash fast. This can be dangerous for people with "
+           "photosensitive epilepsy.\nAdd --calm to keep it at 3 flashes a second or less.")
 
 
 def read_keys(analyzer, follower):
@@ -56,6 +61,8 @@ def read_options():
                     help="show made-up music in the Terminal, needs no lamp and no sound")
     ap.add_argument("--preview", action="store_true",
                     help="show the light in the Terminal instead of on the lamp")
+    ap.add_argument("--calm", action="store_true",
+                    help="at most 3 flashes a second, safer for photosensitive epilepsy")
     ap.add_argument("--port")
     ap.add_argument("--device", default="BlackHole", help="audio input name")
     ap.add_argument("--mic", action="store_true", help="listen to the microphone")
@@ -68,6 +75,8 @@ def read_options():
     args = ap.parse_args()
     if args.demo and (args.mic or args.song or args.smooth or args.test):
         ap.error("--demo makes its own sound, use it alone or with --style")
+    if args.demo:
+        args.calm = True           # strangers will run it
     if args.song:
         args.style = "lyrics"
     return args
@@ -133,7 +142,10 @@ def main():
         show_devices()
         return
 
+    if not args.calm:
+        print(WARNING)
     with open_light(args) as light:
+        output = Calm(light) if args.calm else light
         if isinstance(light, Preview):
             print("Showing the light here. Press Ctrl+C to stop")
         else:
@@ -141,7 +153,7 @@ def main():
             time.sleep(2)          # the Mega restarts when the port opens
         try:
             if args.test:
-                cycle_colors(light)
+                cycle_colors(output)
             sound, analyzer, block = open_sound(args)
             if isinstance(light, Preview):
                 light.analyzer = analyzer      # so it can show the style
@@ -150,7 +162,7 @@ def main():
                     data, _ = sound.read(block)
                     if not isinstance(analyzer, StyleAnalyzer):
                         data = data.mean(axis=1)       # only the styles use stereo
-                    light.write(packet(analyzer.process(data)))
+                    output.write(packet(analyzer.process(data)))
         except KeyboardInterrupt:
             light.write(packet([0, 0, 0]))
             light.flush()

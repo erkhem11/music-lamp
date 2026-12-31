@@ -10,16 +10,22 @@ from moods import mood_name
 from sound import SmoothAnalyzer
 
 GAP = 1 / 30                       # seconds between two drawings
+OLD_GAP = 0.2                      # the same for older Terminals, see paint
 WIDTH = 24                         # letters of color
 CLEAR = "\r\x1b[K"                 # go to the start of the line and empty it
 HIDE_CURSOR, SHOW_CURSOR, NO_COLOR = "\x1b[?25l", "\x1b[?25h", "\x1b[0m"
 
 
+def full_color():
+    return os.environ.get("COLORTERM") in ("truecolor", "24bit")
+
+
 def paint(red, green, blue):
     """The Terminal code for a background color."""
-    if os.environ.get("COLORTERM") in ("truecolor", "24bit"):
+    if full_color():
         return f"\x1b[48;2;{red};{green};{blue}m"
-    # Older Terminals only know 6 steps per color, so take the nearest one
+    # Older Terminals only know 6 steps per color, so take the nearest one.
+    # A step is big enough to be a flash, so these Terminals are drawn only 5 times a second
     r, g, b = (0 if v < 48 else 1 if v < 115 else (v - 35) // 40 for v in (red, green, blue))
     return f"\x1b[48;5;{16 + 36 * r + 6 * g + b}m"
 
@@ -61,7 +67,7 @@ class Preview:
 
     def write(self, message):
         now = time.monotonic()
-        if now - self.drawn < GAP:
+        if now - self.drawn < (GAP if full_color() else OLD_GAP):
             return
         self.drawn = now
         _, red, green, blue = message

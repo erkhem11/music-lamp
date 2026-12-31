@@ -87,7 +87,7 @@ class ScreenText(Screen):
     def test_line_fits_a_narrow_window(self):
         for columns in (10, 40, 100):
             with self.subTest(columns), mock.patch.dict("os.environ", COLUMNS=str(columns)):
-                text = self.screen("--preview")
+                text = self.screen("--preview", "--calm")
                 for line in re.split(r"[\r\n]", re.sub(r"\x1b\[[?\d;]*[a-zA-Z]", "", text)):
                     if "Press Ctrl+C" not in line and "press Ctrl+C" not in line:
                         self.assertLess(len(line), columns)

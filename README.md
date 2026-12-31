@@ -3,6 +3,10 @@
 A lamp that moves with the music on my Mac. In **lyrics mode**, its color follows
 the meaning of the words being sung: pink for love, blue for sad, yellow for happy.
 
+> **Warning:** the lamp can flash fast. This can be dangerous for people with
+> photosensitive epilepsy. Add `--calm` to keep it at 3 flashes a second or less.
+> The demo always does this.
+
 ![A drawn lamp changes color with the mood of each made-up line](docs/demo.svg)
 
 I'm Erkhembileg, and I built this with help from Claude.
@@ -66,6 +70,7 @@ For YouTube and others, add `--song "Artist - Title"` and play the song from the
 | no option | bass is red, middle is green, high is blue |
 | `--style flow` | also `pulse`, `spectrum`, `sunset`, `voice` and `lyrics` |
 | `--smooth` | the first mode with softer blending |
+| `--calm` | keeps the light at 3 flashes a second or less |
 | `--preview` | shows the light in the Terminal instead of on the lamp |
 | `--test` | cycles red, green and blue |
 | `--list` | shows audio inputs and ports |
