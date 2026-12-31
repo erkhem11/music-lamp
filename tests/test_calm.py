@@ -1,4 +1,4 @@
-"""--calm keeps every mode at 3 flashes a second or less.
+"""Every mode stays at 3 flashes a second or less, unless you add --fast.
 
 How a flash is counted here: a change starts at the last highest or lowest point and
 counts when it is 10% of full brightness, or 6.25% of redness (red minus green minus
@@ -91,29 +91,41 @@ class Counting(unittest.TestCase):
 
 class EveryMode(unittest.TestCase):
     def test_fast_beats(self):
-        without = {}
+        fast = {}
         for options in MODES:
             block = 1024 if not options else 512
             for per_second in (2, 4, 7, 12, 20):
                 with self.subTest(options, per_second=per_second):
                     sound = fast_beats(per_second)
-                    for calm_option in ([], ["--calm"]):
-                        sent = run_program(*options, *calm_option, sound=sound)
+                    for speed in ([], ["--fast"]):
+                        sent = run_program(*options, *speed, sound=sound)
                         colors = colors_in(sent)[:-1]      # without the off at Ctrl+C
                         count = flashes(colors, block / RATE)
-                        if calm_option:
+                        if speed:
+                            name = " ".join(options) or "normal"
+                            fast[name] = max(fast.get(name, 0), count)
+                        else:
                             self.assertLessEqual(count, 3)
                             self.assertGreater(np.max(colors), 20)     # not just dark
-                        else:
-                            name = " ".join(options) or "normal"
-                            without[name] = max(without.get(name, 0), count)
         # The test sound must be hard enough to matter
-        self.assertGreater(without["normal"], 3)
-        self.assertGreater(without["--style pulse"], 3)
+        self.assertGreater(fast["normal"], 3)
+        self.assertGreater(fast["--style pulse"], 3)
 
     def test_test_option(self):
-        sent = run_program("--test", "--calm", sleep=stop_after(200))
-        self.assertLessEqual(flashes(colors_in(sent)[:-1], 0.05), 3)
+        sent = run_program("--test", sleep=stop_after(301))       # one full round
+        colors = colors_in(sent)[:-1]
+        self.assertLessEqual(flashes(colors, 0.05), 3)
+        for color in ([254, 0, 0], [0, 254, 0], [0, 0, 254]):     # clear enough to check wires
+            self.assertIn(color, colors)
+
+    def test_old_calm_option_still_works(self):
+        for options in MODES:
+            with self.subTest(options):
+                self.assertEqual(run_program(*options, "--calm"), run_program(*options))
+
+    def test_calm_and_fast_together_are_refused(self):
+        with mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
+            run_program("--calm", "--fast")
 
 
 class WorstCases(unittest.TestCase):
@@ -162,13 +174,14 @@ class DemoAndWarning(Screen):
 
     def test_older_terminals_are_drawn_slowly(self):
         with mock.patch.dict("os.environ", COLORTERM=""):
-            text = self.screen("--preview", "--calm")
+            text = self.screen("--preview")
         self.assertLessEqual(text.count("\x1b[48;5;"), 7 * 5 + 1)      # 7 seconds of sound
         self.assertGreater(1 / preview.OLD_GAP, 4)
 
-    def test_warning_only_without_calm(self):
-        for options, warned in ((["--preview"], True), ([], True), (["--calm"], False),
-                                (["--preview", "--calm"], False), (["--demo"], False)):
+    def test_warning_only_with_fast(self):
+        for options, warned in ((["--fast"], True), (["--preview", "--fast"], True), ([], False),
+                                (["--calm"], False), (["--preview"], False),
+                                (["--demo"], False)):
             with self.subTest(options):
                 printed = io.StringIO()
                 run_program(*options, printed=printed, sleep=stop_after(50))

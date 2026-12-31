@@ -46,14 +46,16 @@ class Message(unittest.TestCase):
         loud = np.clip(made_up_song() * 50, -1, 1)
         for options in ([], ["--smooth"], ["--style", "pulse"]):
             with self.subTest(options):
-                sent = run_program(*options, sound=loud)
+                sent = run_program("--fast", *options, sound=loud)
                 self.assertEqual(len(sent) % 4, 0)
                 self.assertEqual(set(sent[::4]), {255})
                 for color in (1, 2, 3):
                     self.assertLessEqual(max(sent[color::4]), 254)
 
     def test_light_goes_off_at_ctrl_c(self):
-        self.assertEqual(run_program()[-4:], bytes([255, 0, 0, 0]))
+        for options in ([], ["--fast"]):
+            with self.subTest(options):
+                self.assertEqual(run_program(*options)[-4:], bytes([255, 0, 0, 0]))
 
     def test_test_option_shows_red_green_blue(self):
         naps = []
@@ -63,7 +65,7 @@ class Message(unittest.TestCase):
             if len(naps) > 60:         # the first one waits for the Arduino
                 raise KeyboardInterrupt
 
-        sent = run_program("--test", sleep=sleep)
+        sent = run_program("--test", "--fast", sleep=sleep)
         wanted = (arduino.packet([254, 0, 0]) * 20 + arduino.packet([0, 254, 0]) * 20
                   + arduino.packet([0, 0, 254]) * 20 + arduino.packet([0, 0, 0]))
         self.assertEqual(sent, wanted)

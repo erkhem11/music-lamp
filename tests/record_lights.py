@@ -1,4 +1,4 @@
-"""Saves what the lights do now into expected_lights.json.
+"""Saves what the lights do now, without the calm limit, into expected_lights.json.
 
 Run it only when you change the lights on purpose:
     ~/.venvs/music_light/bin/python -m tests.record_lights
@@ -27,7 +27,7 @@ CASES = {
 
 def lights(name):
     options, settings = CASES[name]
-    return run_program(*options, **settings).hex()
+    return run_program("--fast", *options, **settings).hex()
 
 
 if __name__ == "__main__":

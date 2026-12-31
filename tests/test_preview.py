@@ -47,8 +47,8 @@ class SameColors(Screen):
     def test_preview_shows_the_numbers_the_arduino_gets(self):
         for options in ([], ["--smooth"], ["--style", "pulse"], ["--style", "lyrics"]):
             with self.subTest(options):
-                sent = run_program(*options, mood_hue=0.93)
-                text = self.screen("--preview", *options, mood_hue=0.93)
+                sent = run_program("--fast", *options, mood_hue=0.93)
+                text = self.screen("--preview", "--fast", *options, mood_hue=0.93)
                 for shown in (SHOWN.findall(text), NUMBERS.findall(text)):
                     self.assertEqual(b"".join(packet(map(int, c)) for c in shown), sent)
 
@@ -87,7 +87,7 @@ class ScreenText(Screen):
     def test_line_fits_a_narrow_window(self):
         for columns in (10, 40, 100):
             with self.subTest(columns), mock.patch.dict("os.environ", COLUMNS=str(columns)):
-                text = self.screen("--preview", "--calm")
+                text = self.screen("--preview")
                 for line in re.split(r"[\r\n]", re.sub(r"\x1b\[[?\d;]*[a-zA-Z]", "", text)):
                     if "Press Ctrl+C" not in line and "press Ctrl+C" not in line:
                         self.assertLess(len(line), columns)
@@ -119,9 +119,9 @@ class DemoMode(Screen):
             music_light.main()
         self.assertIn("Style: lyrics", printed.getvalue())
 
-    def test_refuses_options_that_need_real_sound(self):
+    def test_refuses_fast_lights_and_options_that_need_real_sound(self):
         with mock.patch("sys.stderr", io.StringIO()):
-            for option in (["--mic"], ["--smooth"], ["--song", "Nobody - Teapot"]):
+            for option in (["--fast"], ["--mic"], ["--smooth"], ["--song", "Nobody - Teapot"]):
                 with self.subTest(option), self.assertRaises(SystemExit):
                     self.screen("--demo", *option)
 
