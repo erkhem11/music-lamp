@@ -10,7 +10,7 @@ The lamp already works. Each stage keeps it working.
 ## 2. README with a wiring picture
 
 - What the lamp does, with the lyrics mode first, because it is the special part.
-- A wiring picture. It needs the real parts from Erhemee, nothing guessed.
+- A wiring picture. It needs the real parts, nothing guessed. Still to do.
 - How to set up the Mac sound (BlackHole), Python and the Arduino.
 - Say that the lyrics mode sends the song title and artist to lrclib.net.
 - `--demo` and `--preview`, so anyone can try it without the lamp.
@@ -19,8 +19,9 @@ The lamp already works. Each stage keeps it working.
 ## 3. Video and GitHub
 
 - A short video of the lamp following the words. Check the music rights first.
-- Choose a license and look through all files and commits for private things.
-- Erhemee creates the GitHub repo and decides when it goes public.
+- MIT license, and a look through all files and commits for private things.
+- Tests and the web page run on GitHub.
+- Try the cleaned-up version on the real lamp. Still to do.
 
 ## Run the tests
 

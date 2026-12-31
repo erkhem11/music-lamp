@@ -3,9 +3,9 @@
 A lamp that moves with the music on my Mac. In **lyrics mode**, its color follows
 the meaning of the words being sung: pink for love, blue for sad, yellow for happy.
 
-> **Warning:** the lamp can flash fast. This can be dangerous for people with
-> photosensitive epilepsy. Add `--calm` to keep it at 3 flashes a second or less.
-> The demo always does this.
+> **Flashing light:** the lamp stays at 3 flashes a second or less. With `--fast` it can
+> flash much faster, which can be dangerous for people with photosensitive epilepsy.
+> This limit was tested with made-up sound. It is not a medical promise.
 
 ![A drawn lamp changes color with the mood of each made-up line](docs/demo.svg)
 
@@ -70,9 +70,9 @@ For YouTube and others, add `--song "Artist - Title"` and play the song from the
 | no option | bass is red, middle is green, high is blue |
 | `--style flow` | also `pulse`, `spectrum`, `sunset`, `voice` and `lyrics` |
 | `--smooth` | the first mode with softer blending |
-| `--calm` | keeps the light at 3 flashes a second or less |
+| `--fast` | faster lights, see the warning at the top |
 | `--preview` | shows the light in the Terminal instead of on the lamp |
-| `--test` | cycles red, green and blue |
+| `--test` | shows red, green and blue in turn, to check the wires |
 | `--list` | shows audio inputs and ports |
 
 With `--style`, type 1 to 6 and Enter to switch while it runs.
@@ -84,15 +84,27 @@ The other modes and the demo send nothing. The program does not save sound or ly
 
 ## Wiring
 
-Wiring picture: coming.
+- Arduino Mega 2560
+- Red is pin 10, green is pin 11, blue is pin 9
+- The lamp runs on 5 V from USB
 
-Arduino pins: red 10, green 11, blue 9.
+A full wiring picture will follow. Please wait for it before you build one.
+
+> **Do not copy this onto a lamp that uses mains power (the wall socket).** That can
+> kill you. This is only for a 5 V lamp.
 
 ## Tests
 
-They need no lamp, microphone or internet. Two of them also need Node, to check that
+This cleaned-up version has been tested with made-up sound.
+
+The tests need no lamp, microphone or internet. Two of them also need Node, to check that
 the page finds the same moods as the lamp. Without Node they are skipped.
 
 ```bash
 ~/.venvs/music_light/bin/python -m unittest
 ```
+
+## License
+
+My code is under the [MIT license](LICENSE). numpy, sounddevice, pyserial and BlackHole
+are made by other people and have their own licenses.
