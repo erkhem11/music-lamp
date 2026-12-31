@@ -13,8 +13,7 @@ The lamp already works. Each stage keeps it working.
 - A wiring picture. It needs the real parts from Erhemee, nothing guessed.
 - How to set up the Mac sound (BlackHole), Python and the Arduino.
 - Say that the lyrics mode sends the song title and artist to lrclib.net.
-- Fix what is out of date: the start command points to the old folder, and two
-  sketches are mentioned but missing (`music_light_smooth.ino`, `music_light_old_pins.txt`).
+- `--demo` and `--preview`, so anyone can try it without the lamp.
 
 ## 3. Video and GitHub
 
