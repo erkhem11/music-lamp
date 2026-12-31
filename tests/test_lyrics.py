@@ -47,8 +47,15 @@ class LineMood(Offline):
     def test_not_sad_is_hope(self):
         self.assertEqual(moods.line_moods("the teapot is not sad"), {"hope": 1})
 
-    def test_not_only_reaches_two_words(self):
-        self.assertEqual(moods.line_moods("not a very happy teapot"), {"happy": 1})
+    def test_not_reaches_three_words(self):
+        self.assertEqual(moods.line_moods("not a very happy teapot"), {"sad": 1})
+        self.assertEqual(moods.line_moods("not a very very happy teapot"), {"happy": 1})
+
+    def test_not_stops_at_a_comma_or_but(self):
+        for line in ("not today, happy teapot", "not big but happy", "Oh no! Happy teapot"):
+            with self.subTest(line):
+                self.assertEqual(moods.line_moods(line), {"happy": 1})
+        self.assertEqual(moods.line_moods("not a button, not happy"), {"sad": 1})
 
     def test_moods_with_no_opposite_stay(self):
         self.assertEqual(moods.line_moods("teapots never dance"), {"party": 1})
@@ -172,9 +179,10 @@ class Follower(Offline):
 
         with mock.patch("time.sleep", sleep), \
                 mock.patch("time.monotonic", lambda: clock[0]), \
-                mock.patch("lyrics.now_playing", return_value=song), \
+                mock.patch("lyrics.now_playing", return_value=song) as asked, \
                 self.assertRaises(Stop):
             follower.run()
+        return asked
 
     def test_color_changes_with_the_lines(self):
         follower = self.make(lyrics.read_lrc(LRC))
@@ -207,6 +215,12 @@ class Follower(Offline):
         self.loop(follower, 3, song=("Teapot", "Nobody", 100.0, 30.0))
         self.assertEqual(follower.current, ("Teapot", "Nobody"))
         self.assertEqual(self.analyzer.mood_hue, moods.MOODS["sad"][0])
+
+    def test_other_styles_never_look_for_a_song(self):
+        follower = self.make([], "Nobody - Teapot")
+        self.analyzer.style = "flow"
+        self.assertEqual(self.loop(follower, 100).call_count, 0)
+        lyrics.find_lyrics.assert_not_called()
 
     def test_asks_for_a_song_only_once(self):
         self.loop(self.make([]), 100)

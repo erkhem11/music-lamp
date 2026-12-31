@@ -25,12 +25,18 @@ MOODS = {
 }
 NOT = {"not", "no", "never", "don't", "dont", "can't", "cant", "won't", "wont",
        "didn't", "ain't", "isn't", "without", "stop"}
+NOT_REACH = 3                      # "not" changes the next 3 words...
+NOT_ENDS = r"[,.;:!?\u2013\u2014]|\bbut\b"   # ...but never goes past one of these
 OPPOSITE = {"love": "sad", "happy": "sad", "hope": "sad", "sad": "hope"}
 SPECIAL = {"cried": "cry", "cries": "cry", "died": "die", "dying": "die", "lying": "lie",
            "dies": "die", "leaves": "leave", "leaving": "leave", "broke": "break",
            "flew": "fly", "flies": "fly", "hearts": "heart", "loving": "love",
            "smiling": "smile", "dancing": "dance", "burnt": "burn", "fell": "fall"}
 WORD_MOOD = {word: mood for mood, (_, words) in MOODS.items() for word in words.split()}
+
+
+def mood_name(hue):
+    return next((mood for mood, (color, _) in MOODS.items() if color == hue), None)
 
 
 def word_mood(word):
@@ -47,14 +53,15 @@ def word_mood(word):
 
 def line_moods(text):
     """Counts the moods in one line, so {"love": 2, "night": 1}."""
-    words = re.findall(r"[^\W\d_]+(?:'[^\W\d_]*)?", text.lower().replace("\u2019", "'"))
     found = {}
-    for i, word in enumerate(words):
-        mood = word_mood(word)
-        if mood:
-            if NOT & set(words[max(0, i - 2):i]):
-                mood = OPPOSITE.get(mood, mood)
-            found[mood] = found.get(mood, 0) + 1
+    for part in re.split(NOT_ENDS, text.lower().replace("\u2019", "'")):
+        words = re.findall(r"[^\W\d_]+(?:'[^\W\d_]*)?", part)
+        for i, word in enumerate(words):
+            mood = word_mood(word)
+            if mood:
+                if NOT & set(words[max(0, i - NOT_REACH):i]):
+                    mood = OPPOSITE.get(mood, mood)
+                found[mood] = found.get(mood, 0) + 1
     return found
 
 
