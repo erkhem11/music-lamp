@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page may only use its own files. It can't send anything anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Music lamp</title>
+<style>
+  :root {
+    --wall: #d9c8b6;
+    --table: #7b4b2f;
+    --table-edge: #935d3c;
+    --paper: #fff8ec;
+    --ink: #2d2019;
+    --soft: #64503f;
+    --line: #8a705a;
+    --focus: #14509e;
+    --lamp-body: #f4ead9;
+    --lamp-dark: #b79f86;
+    --glow: 0.62;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --wall: #2b2120;
+      --table: #3d2519;
+      --table-edge: #573624;
+      --paper: #231a16;
+      --ink: #f8ebda;
+      --soft: #cdb8a2;
+      --line: #947a64;
+      --focus: #9cc8ff;
+      --lamp-body: #cdbda8;
+      --lamp-dark: #6d5a4a;
+      --glow: 0.7;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--table);
+    color: var(--ink);
+    font: 1.0625rem/1.5 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  }
+  .wall {
+    background: var(--wall);
+    border-bottom: 10px solid var(--table-edge);
+    overflow: hidden;
+  }
+  h1 {
+    margin: 0;
+    padding: 1rem 1.25rem 0;
+    font-size: 1.125rem;
+    position: relative;
+    z-index: 1;
+  }
+  /* The script changes only this color. Everything lit by the lamp uses it. */
+  #lamp { color: #ffd9a0; }
+  #lamp svg {
+    display: block;
+    width: 100%;
+    height: clamp(230px, 46vh, 460px);
+    margin-top: -1.5rem;
+    overflow: visible;
+  }
+  main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 0 1rem 2.5rem;
+  }
+  .paper {
+    margin-top: 1.25rem;
+    padding: 1.25rem 1.25rem 1.5rem;
+    background: var(--paper);
+    border-radius: 3px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+  }
+  label { display: block; color: var(--soft); }
+  input {
+    display: block;
+    width: 100%;
+    padding: 0.3rem 0;
+    border: 0;
+    border-bottom: 2px solid var(--line);
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: clamp(1.25rem, 5vw, 1.6rem);
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 3px; }
+  .answer { min-height: 7.6rem; padding-top: 0.75rem; }
+  #mood { margin: 0; font-size: clamp(2.2rem, 9vw, 3rem); font-weight: 700; line-height: 1.15; }
+  .answer p { margin: 0; overflow-wrap: anywhere; }
+  #others { color: var(--soft); }
+  h2 { margin: 1rem 0 0.25rem; font-size: 1rem; font-weight: 400; color: var(--soft); }
+  .lines { margin: 0; padding: 0; list-style: none; }
+  @media (min-width: 40rem) { .lines { columns: 2; } }
+  .lines li { break-inside: avoid; }
+  button {
+    min-height: 44px;
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+  button:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+  .about { margin-top: 1.5rem; color: #fbeedd; }
+  .about p { margin: 0 0 0.75rem; }
+  .about :focus-visible { outline-color: #fff; }
+  summary { min-height: 44px; padding: 0.5rem 0; cursor: pointer; }
+  dt { font-weight: 700; }
+  dd { margin: 0 0 0.75rem; }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<div class="wall">
+  <h1>Music lamp</h1>
+  <div id="lamp">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <!-- lamp: tools/make_demo_svg.py uses this drawing too -->
+      <defs>
+        <radialGradient id="glow">
+          <stop offset="0" stop-color="currentColor" stop-opacity="1"/>
+          <stop offset="0.35" stop-color="currentColor" stop-opacity="0.6"/>
+          <stop offset="0.7" stop-color="currentColor" stop-opacity="0.16"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="bulb" cx="0.5" cy="0.95" r="0.75">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.85"/>
+          <stop offset="0.45" stop-color="#fff" stop-opacity="0.3"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="lit" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0.1" stop-color="currentColor" stop-opacity="0.7"/>
+          <stop offset="0.75" stop-color="currentColor" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="body" x1="0" x2="1">
+          <stop offset="0" stop-color="var(--lamp-dark)"/>
+          <stop offset="0.4" stop-color="var(--lamp-body)"/>
+          <stop offset="1" stop-color="var(--lamp-dark)"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="200" cy="150" rx="330" ry="250" fill="url(#glow)" opacity="var(--glow)"/>
+      <path d="M232 292 C290 296 300 270 350 280 S420 298 460 298 H2000" fill="none" stroke="var(--lamp-dark)" stroke-width="4"/>
+      <path d="M182 150 H218 C218 205 224 232 250 262 C262 278 258 300 240 300 H160 C142 300 138 278 150 262 C176 232 182 205 182 150Z" fill="url(#body)"/>
+      <path d="M182 150 H218 C218 205 224 232 250 262 C262 278 258 300 240 300 H160 C142 300 138 278 150 262 C176 232 182 205 182 150Z" fill="url(#lit)"/>
+      <path d="M92 158 C92 84 138 44 200 44 S308 84 308 158 C308 170 298 174 288 174 H112 C102 174 92 170 92 158Z" fill="currentColor"/>
+      <path d="M92 158 C92 84 138 44 200 44 S308 84 308 158 C308 170 298 174 288 174 H112 C102 174 92 170 92 158Z" fill="url(#bulb)"/>
+      <!-- /lamp -->
+    </svg>
+  </div>
+</div>
+
+<main>
+  <div class="paper">
+    <label for="line">Write a line for the lamp</label>
+    <input id="line" type="text" maxlength="200" value="I kiss my darling teapot" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div class="answer">
+      <p id="mood"></p>
+      <p id="why"></p>
+      <p id="others"></p>
+    </div>
+    <p class="hidden" role="status" id="spoken"></p>
+    <noscript>This page needs JavaScript to find the mood.</noscript>
+    <h2>Or try one of these</h2>
+    <ul class="lines">
+      <li><button type="button">The soup is cold and I cry</button></li>
+      <li><button type="button">Good morning, golden toast</button></li>
+      <li><button type="button">This is not a very happy sandwich</button></li>
+      <li><button type="button">My socks dance all weekend</button></li>
+      <li><button type="button">The kettle sleeps under the moon</button></li>
+      <li><button type="button">A red button makes me scream</button></li>
+      <li><button type="button">Green grass in the teapot garden</button></li>
+      <li><button type="button">The spoon is on the table</button></li>
+    </ul>
+  </div>
+
+  <div class="about">
+    <p>My real lamp does this with songs: it reads the words as they are sung.
+      It only looks for words it knows, in English. It does not really understand them.
+      What you write stays on this page. Nothing is sent or saved.</p>
+    <details>
+      <summary>All the words the lamp knows</summary>
+      <dl id="known"></dl>
+    </details>
+  </div>
+</main>
+
+<script src="moods.js"></script>
+<script src="match.js"></script>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // The light: blends to a new color, the shortest way around the color circle.
+  // It never jumps, so typing fast can't make it flash.
+  const BLEND = 0.9, CALM_BLEND = 2.5;             // seconds
+  const PLAIN = [255, 217, 160];                   // warm light when there is no mood
+  const light = { hue: 0, strength: 0 };           // strength 0 = plain, 1 = full color
+  const goal = { hue: 0, strength: 0 };
+  let last = null;
+
+  function hueColor(hue) {                         // hue 0 to 1, full color
+    return [5, 3, 1].map((n) => {
+      const k = (n + hue * 6) % 6;
+      return 255 * (1 - Math.max(0, Math.min(k, 4 - k, 1)));
+    });
+  }
+
+  function draw(now) {
+    const passed = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
+    last = now;
+    const step = 1 - Math.exp(-passed / (calm.matches ? CALM_BLEND : BLEND));
+    const turn = ((goal.hue - light.hue + 1.5) % 1) - 0.5;
+    light.hue = (light.hue + turn * step + 1) % 1;
+    light.strength += (goal.strength - light.strength) * step;
+    const done = Math.abs(turn) < 0.001 && Math.abs(goal.strength - light.strength) < 0.004;
+    if (done) Object.assign(light, goal);
+    const color = hueColor(light.hue).map((c, i) => PLAIN[i] + (c - PLAIN[i]) * light.strength);
+    byId("lamp").style.color = `rgb(${color.map(Math.round).join(" ")})`;
+    last = done ? null : now;
+    if (!done) requestAnimationFrame(draw);
+  }
+
+  function shine(mood) {
+    const still = last === null;
+    goal.strength = mood ? 1 : 0;
+    if (mood) goal.hue = MOOD_DATA.moods[mood].hue;
+    if (light.strength < 0.01) light.hue = goal.hue;
+    if (still) {
+      last = performance.now();
+      requestAnimationFrame(draw);
+    }
+  }
+
+  // The words: says which mood it is and why
+  function list(items) {
+    const all = [...new Set(items)];
+    return all.length < 2 ? all.join("") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+  }
+
+  let speak;
+  function read() {
+    const text = byId("line").value;
+    const { mood, words } = lineMood(text);
+    const quote = (w) => (w.not ? `\u201c${w.not}\u201d before \u201c${w.word}\u201d` : `\u201c${w.word}\u201d`);
+    const reasons = words.filter((w) => w.mood === mood).map(quote);
+    const others = words.filter((w) => w.mood !== mood).map((w) => `${quote(w)} (${w.mood})`);
+    byId("mood").textContent = mood ?? "no mood";
+    byId("why").textContent = mood ? `because of ${list(reasons)}`
+      : text.trim() ? "I don't know a mood for any of these words. In a song, the lamp would keep its last color."
+      : "The lamp is waiting for a line.";
+    byId("others").textContent = others.length ? `It also heard ${list(others)}.` : "";
+    shine(mood);
+    clearTimeout(speak);                           // screen readers: wait for a pause in typing
+    speak = setTimeout(() => {
+      byId("spoken").textContent = `${byId("mood").textContent}, ${byId("why").textContent}`;
+    }, 800);
+  }
+
+  byId("line").addEventListener("input", read);
+  for (const button of document.querySelectorAll(".lines button")) {
+    button.addEventListener("click", () => {
+      byId("line").value = button.textContent;
+      read();
+    });
+  }
+  for (const [mood, { words }] of Object.entries(MOOD_DATA.moods)) {
+    const name = document.createElement("dt"), all = document.createElement("dd");
+    name.textContent = mood;
+    all.textContent = words.join(", ");
+    byId("known").append(name, all);
+  }
+  read();
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title">
+<title id="title">A lamp changes color with the mood of each line, for example blue for sad</title>
+<style>
+svg{--lamp-body:#cdbda8;--lamp-dark:#6d5a4a;--glow:0.7;color:#ffd600;animation:color 32s linear -1s infinite}
+text{fill:#f8ebda;font:28px ui-rounded,"SF Pro Rounded",system-ui,sans-serif;text-anchor:middle}
+.mood{font-size:36px;font-weight:700}
+.line{opacity:0;animation:line 32s linear infinite}
+.line:first-of-type{opacity:1}
+@keyframes color{0.00%{color:#ffd600}8.75%{color:#ffd600}9.38%{color:#ffa100}10.00%{color:#ff6b00}10.62%{color:#ff3600}11.25%{color:#ff0000}11.88%{color:#ff0036}12.50%{color:#ff006b}12.50%{color:#ff006b}21.25%{color:#ff006b}21.88%{color:#ff00b8}22.50%{color:#fa00ff}23.12%{color:#ad00ff}23.75%{color:#6100ff}24.38%{color:#1400ff}25.00%{color:#0038ff}25.00%{color:#0038ff}33.75%{color:#0038ff}34.38%{color:#0021ff}35.00%{color:#000aff}35.62%{color:#0d00ff}36.25%{color:#2400ff}36.88%{color:#3b00ff}37.50%{color:#5200ff}37.50%{color:#5200ff}46.25%{color:#5200ff}46.88%{color:#6e00ff}47.50%{color:#8a00ff}48.12%{color:#a600ff}48.75%{color:#c200ff}49.38%{color:#de00ff}50.00%{color:#fa00ff}50.00%{color:#fa00ff}58.75%{color:#fa00ff}59.38%{color:#ff00cb}60.00%{color:#ff0091}60.62%{color:#ff0058}61.25%{color:#ff001f}61.88%{color:#ff1b00}62.50%{color:#ff5400}62.50%{color:#ff5400}71.25%{color:#ff5400}71.88%{color:#ff0018}72.50%{color:#ff0085}73.12%{color:#ff00f1}73.75%{color:#a100ff}74.38%{color:#3400ff}75.00%{color:#0038ff}75.00%{color:#0038ff}83.75%{color:#0038ff}84.38%{color:#007dff}85.00%{color:#00c2ff}85.62%{color:#00fff7}86.25%{color:#00ffb2}86.88%{color:#00ff6e}87.50%{color:#00ff29}87.50%{color:#00ff29}96.25%{color:#00ff29}96.88%{color:#0fff00}97.50%{color:#47ff00}98.12%{color:#80ff00}98.75%{color:#b8ff00}99.38%{color:#f0ff00}100.00%{color:#ffd600}}
+@keyframes line{0%{opacity:0}1.56%{opacity:1}10.94%{opacity:1}12.50%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){svg,.line{animation:none}}
+</style>
+<clipPath id="wall"><rect width="800" height="370"/></clipPath>
+<rect width="800" height="500" fill="#231a16"/>
+<rect width="800" height="370" fill="#2b2120"/>
+<g clip-path="url(#wall)"><g transform="translate(168 22) scale(1.16)">
+<defs>
+<radialGradient id="glow">
+<stop offset="0" stop-color="currentColor" stop-opacity="1"/>
+<stop offset="0.35" stop-color="currentColor" stop-opacity="0.6"/>
+<stop offset="0.7" stop-color="currentColor" stop-opacity="0.16"/>
+<stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="bulb" cx="0.5" cy="0.95" r="0.75">
+<stop offset="0" stop-color="#fff" stop-opacity="0.85"/>
+<stop offset="0.45" stop-color="#fff" stop-opacity="0.3"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="lit" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0.1" stop-color="currentColor" stop-opacity="0.7"/>
+<stop offset="0.75" stop-color="currentColor" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="body" x1="0" x2="1">
+<stop offset="0" stop-color="var(--lamp-dark)"/>
+<stop offset="0.4" stop-color="var(--lamp-body)"/>
+<stop offset="1" stop-color="var(--lamp-dark)"/>
+</linearGradient>
+</defs>
+<ellipse cx="200" cy="150" rx="330" ry="250" fill="url(#glow)" opacity="var(--glow)"/>
+<path d="M232 292 C290 296 300 270 350 280 S420 298 460 298 H2000" fill="none" stroke="var(--lamp-dark)" stroke-width="4"/>
+<path d="M182 150 H218 C218 205 224 232 250 262 C262 278 258 300 240 300 H160 C142 300 138 278 150 262 C176 232 182 205 182 150Z" fill="url(#body)"/>
+<path d="M182 150 H218 C218 205 224 232 250 262 C262 278 258 300 240 300 H160 C142 300 138 278 150 262 C176 232 182 205 182 150Z" fill="url(#lit)"/>
+<path d="M92 158 C92 84 138 44 200 44 S308 84 308 158 C308 170 298 174 288 174 H112 C102 174 92 170 92 158Z" fill="currentColor"/>
+<path d="M92 158 C92 84 138 44 200 44 S308 84 308 158 C308 170 298 174 288 174 H112 C102 174 92 170 92 158Z" fill="url(#bulb)"/>
+</g></g>
+<rect y="370" width="800" height="8" fill="#573624"/>
+<g id="words">
+<g class="line" style="animation-delay:-1s"><text x="400" y="426">the sunshine is smiling at my teapot</text><text x="400" y="472" class="mood">happy</text></g>
+<g class="line" style="animation-delay:-29s"><text x="400" y="426">I kiss my darling teapot</text><text x="400" y="472" class="mood">love</text></g>
+<g class="line" style="animation-delay:-25s"><text x="400" y="426">now the teapot is broken and I cry</text><text x="400" y="472" class="mood">sad</text></g>
+<g class="line" style="animation-delay:-21s"><text x="400" y="426">the moon looks at the soup at midnight</text><text x="400" y="472" class="mood">night</text></g>
+<g class="line" style="animation-delay:-17s"><text x="400" y="426">seven teapots dance on the floor</text><text x="400" y="472" class="mood">party</text></g>
+<g class="line" style="animation-delay:-13s"><text x="400" y="426">a spark, a flame, a hot little fire</text><text x="400" y="472" class="mood">fire</text></g>
+<g class="line" style="animation-delay:-9s"><text x="400" y="426">this is not a very happy soup</text><text x="400" y="472" class="mood">sad</text></g>
+<g class="line" style="animation-delay:-5s"><text x="400" y="426">green grass grows in the garden</text><text x="400" y="472" class="mood">nature</text></g>
+</g>
+</svg>
