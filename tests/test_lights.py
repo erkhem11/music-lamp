@@ -1,13 +1,15 @@
 """The lights and the message to the Arduino."""
 import json
-import sys
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
 import numpy as np
 
-import music_light as light
+import arduino
+import moods
+import sound as sound_file
+import styles
 from tests.fakes import RATE, made_up_song, run_program
 from tests.record_lights import CASES, FILE, lights
 
@@ -38,7 +40,7 @@ class SameLights(unittest.TestCase):
 
 class Message(unittest.TestCase):
     def test_start_byte_then_red_green_blue(self):
-        self.assertEqual(light.packet([1, 2, 3]), bytes([255, 1, 2, 3]))
+        self.assertEqual(arduino.packet([1, 2, 3]), bytes([255, 1, 2, 3]))
 
     def test_255_is_only_ever_the_start_byte(self):
         loud = np.clip(made_up_song() * 50, -1, 1)
@@ -62,8 +64,8 @@ class Message(unittest.TestCase):
                 raise KeyboardInterrupt
 
         sent = run_program("--test", sleep=sleep)
-        wanted = (light.packet([254, 0, 0]) * 20 + light.packet([0, 254, 0]) * 20
-                  + light.packet([0, 0, 254]) * 20 + light.packet([0, 0, 0]))
+        wanted = (arduino.packet([254, 0, 0]) * 20 + arduino.packet([0, 254, 0]) * 20
+                  + arduino.packet([0, 0, 254]) * 20 + arduino.packet([0, 0, 0]))
         self.assertEqual(sent, wanted)
 
 
@@ -71,7 +73,7 @@ class Port(unittest.TestCase):
     def find(self, *ports):
         ports = [SimpleNamespace(device=d, description=text) for d, text in ports]
         with mock.patch("serial.tools.list_ports.comports", return_value=ports):
-            return light.find_port()
+            return arduino.find_port()
 
     def test_finds_the_arduino(self):
         self.assertEqual(self.find(("/dev/cu.Bluetooth", None), ("/dev/cu.usbmodem1", None)),
@@ -87,43 +89,43 @@ class NormalMode(unittest.TestCase):
     def test_deep_middle_and_high_sounds_are_red_green_and_blue(self):
         for hertz, strongest in ((60, 0), (1000, 1), (5000, 2)):
             with self.subTest(hertz=hertz):
-                levels = play(light.Analyzer(RATE), tone(hertz), light.BLOCK)[-1]
+                levels = play(sound_file.Analyzer(RATE), tone(hertz), sound_file.BLOCK)[-1]
                 self.assertEqual(int(np.argmax(levels)), strongest)
                 self.assertGreater(levels[strongest], 200)
 
     def test_silence_is_dark(self):
         silence = np.zeros(RATE)
-        for analyzer, block in ((light.Analyzer(RATE), light.BLOCK),
-                                (light.SmoothAnalyzer(RATE), light.SmoothAnalyzer.HOP),
-                                (light.StyleAnalyzer(RATE), light.StyleAnalyzer.HOP)):
+        for analyzer, block in ((sound_file.Analyzer(RATE), sound_file.BLOCK),
+                                (sound_file.SmoothAnalyzer(RATE), sound_file.SmoothAnalyzer.HOP),
+                                (styles.StyleAnalyzer(RATE), styles.StyleAnalyzer.HOP)):
             with self.subTest(type(analyzer).__name__):
                 self.assertEqual(set(map(tuple, play(analyzer, silence, block))), {(0, 0, 0)})
 
     def test_fades_to_dark_after_the_sound_stops(self):
         sound = np.concatenate([tone(60), np.zeros(RATE)])
-        self.assertEqual(play(light.Analyzer(RATE), sound, light.BLOCK)[-1], [0, 0, 0])
+        self.assertEqual(play(sound_file.Analyzer(RATE), sound, sound_file.BLOCK)[-1], [0, 0, 0])
 
 
 class Styles(unittest.TestCase):
     def test_counts_the_beats(self):
         t = np.arange(4 * RATE) / RATE
         drum = 0.5 * np.sin(2 * np.pi * 60 * t) * np.exp(-(t % 0.5) * 12)
-        analyzer = light.StyleAnalyzer(RATE, "pulse")
+        analyzer = styles.StyleAnalyzer(RATE, "pulse")
         play(analyzer, drum, analyzer.HOP)
         self.assertEqual(analyzer.beats, 8)
 
     def test_mood_picks_the_color(self):
         for mood, strongest in (("angry", 0), ("nature", 1), ("sad", 2)):
             with self.subTest(mood):
-                analyzer = light.StyleAnalyzer(RATE, "lyrics")
-                analyzer.mood_hue = light.MOODS[mood][0]
+                analyzer = styles.StyleAnalyzer(RATE, "lyrics")
+                analyzer.mood_hue = moods.MOODS[mood][0]
                 levels = play(analyzer, tone(440, 6), analyzer.HOP)[-1]
                 self.assertEqual(int(np.argmax(levels)), strongest)
 
     def test_song_clock_keeps_short_gaps_and_skips_long_ones(self):
         for gap, wanted in ((1, 3), (4, 2)):
             with self.subTest(gap=gap):
-                analyzer = light.StyleAnalyzer(RATE)
+                analyzer = styles.StyleAnalyzer(RATE)
                 sound = np.concatenate([tone(440), np.zeros(gap * RATE), tone(440)])
                 play(analyzer, sound, analyzer.HOP)
                 self.assertAlmostEqual(analyzer.clock, wanted, delta=0.1)
