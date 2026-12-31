@@ -70,8 +70,11 @@ class FakeStream:
         return data, False
 
 
-def run_program(*options, sound=None, mood_hue=None, sleep=None):
-    """Runs the whole program with pretend hardware. Returns the bytes it sent."""
+def run_program(*options, sound=None, mood_hue=None, sleep=None, printed=None):
+    """Runs the whole program with pretend hardware. Returns the bytes it sent.
+
+    What it prints goes to printed, a StringIO.
+    """
     port = FakeSerial()
     sound = made_up_song() if sound is None else sound
 
@@ -92,6 +95,6 @@ def run_program(*options, sound=None, mood_hue=None, sleep=None):
             mock.patch("music_light.LyricsFollower", fake_follower), \
             mock.patch("sys.stdin", io.StringIO("")), \
             mock.patch("sys.argv", ["music_light.py", "--port", "fake", *options]), \
-            redirect_stdout(io.StringIO()):
+            redirect_stdout(printed or io.StringIO()):
         music_light.main()
     return port.sent

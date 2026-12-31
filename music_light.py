@@ -1,19 +1,18 @@
 """Listens to the laptop's audio and sends light levels to the Arduino.
 
-Install:  python3 -m pip install numpy sounddevice pyserial
-Run:      python3 music_light.py            (listens to BlackHole)
-          python3 music_light.py --mic      (listens to the microphone)
-          python3 music_light.py --style flow   (best looking, see styles.py;
-                                                 while it runs, type 1-6 + Enter to switch)
-          python3 music_light.py --style lyrics
-              colors follow the meaning of the words. Finds the song by itself in
-              the Spotify and Apple Music apps. For YouTube and others, add
-              --song "Artist - Title" and then play the song from the start.
-          python3 music_light.py --smooth   (soft blending, for music_light_smooth.ino;
-                                             add --mic to use the microphone)
-          python3 music_light.py --test     (no audio, cycles red/green/blue)
-          python3 music_light.py --list     (shows audio devices and ports)
+python music_light.py --demo             try it here, with no lamp and no sound
+python music_light.py                    listens to BlackHole
+python music_light.py --mic              listens to the microphone
+python music_light.py --style lyrics     colors follow the meaning of the words
+    Finds the song by itself in the Spotify and Apple Music apps. For YouTube and
+    others, add --song "Artist - Title" and then play the song from the start.
+python music_light.py --style flow       the other styles are listed in styles.py;
+                                         while it runs, type 1-6 + Enter to switch
+python music_light.py --smooth           the normal mode with softer blending
+python music_light.py --test             no audio, cycles red/green/blue
+python music_light.py --list             shows audio devices and ports
 
+Add --preview to see the light in the Terminal instead of on the lamp.
 Close the Arduino Serial Monitor first, or the port will be busy.
 """
 import argparse
@@ -22,9 +21,11 @@ import threading
 import time
 
 from arduino import find_port, packet
+from demo import RATE, Demo
 from lyrics import LyricsFollower
+from preview import Preview
 from sound import BLOCK, Analyzer, SmoothAnalyzer
-from styles import STYLES, StyleAnalyzer
+from styles import STYLES, StyleAnalyzer, switch_style
 
 
 def read_keys(analyzer, follower):
@@ -46,75 +47,113 @@ def read_keys(analyzer, follower):
         elif " - " in choice:
             follower.set_song(choice)
         elif choice in [str(n) for n in range(1, len(STYLES) + 1)]:
-            # Carry on from the nearest matching color, so nothing spins around
-            analyzer.hue %= 1
-            analyzer.hue_goal = analyzer.hue
-            analyzer.style = STYLES[int(choice) - 1]
-            print("Style:", analyzer.style)
+            switch_style(analyzer, STYLES[int(choice) - 1])
+
+
+def read_options():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--demo", action="store_true",
+                    help="show made-up music in the Terminal, needs no lamp and no sound")
+    ap.add_argument("--preview", action="store_true",
+                    help="show the light in the Terminal instead of on the lamp")
+    ap.add_argument("--port")
+    ap.add_argument("--device", default="BlackHole", help="audio input name")
+    ap.add_argument("--mic", action="store_true", help="listen to the microphone")
+    ap.add_argument("--style", choices=STYLES)
+    ap.add_argument("--song", help='"Artist - Title", for the lyrics style')
+    ap.add_argument("--smooth", action="store_true",
+                    help="the normal mode with softer blending")
+    ap.add_argument("--test", action="store_true", help="cycle red, green and blue")
+    ap.add_argument("--list", action="store_true", help="show audio devices and ports")
+    args = ap.parse_args()
+    if args.demo and (args.mic or args.song or args.smooth or args.test):
+        ap.error("--demo makes its own sound, use it alone or with --style")
+    if args.song:
+        args.style = "lyrics"
+    return args
+
+
+def show_devices():
+    import sounddevice as sd
+    from serial.tools import list_ports
+    print(sd.query_devices())
+    for p in list_ports.comports():
+        print(p.device, "-", p.description)
+
+
+def open_light(args):
+    """The Arduino, or the Terminal when there is no lamp."""
+    if args.preview or args.demo:
+        return Preview()
+    import serial
+    return serial.Serial(args.port or find_port(), 115200)
+
+
+def cycle_colors(light):
+    while True:
+        for color in ([254, 0, 0], [0, 254, 0], [0, 0, 254]):
+            for _ in range(20):
+                light.write(packet(color))
+                time.sleep(0.05)
+
+
+def open_sound(args):
+    """Returns the sound to listen to, and the analyzer that turns it into light."""
+    if args.demo:
+        analyzer = StyleAnalyzer(RATE, args.style or "lyrics")
+        return Demo(analyzer, args.style), analyzer, analyzer.HOP
+
+    import sounddevice as sd
+    try:
+        info = sd.query_devices(None if args.mic else args.device, "input")
+    except ValueError:
+        sys.exit(f"Audio input '{args.device}' not found. Try --mic or --list.")
+    rate = int(info["default_samplerate"])
+    channels = min(2, info["max_input_channels"])
+    if args.style:
+        analyzer, block = StyleAnalyzer(rate, args.style), StyleAnalyzer.HOP
+        names = "  ".join(f"{i}={n}" for i, n in enumerate(STYLES, 1))
+        print("Style:", args.style, "- type a number and Enter to switch:", names)
+        follower = LyricsFollower(analyzer, args.song)
+        follower.start()
+        threading.Thread(target=read_keys, args=(analyzer, follower), daemon=True).start()
+    elif args.smooth:
+        analyzer, block = SmoothAnalyzer(rate), SmoothAnalyzer.HOP
+    else:
+        analyzer, block = Analyzer(rate), BLOCK
+    print("Listening to", info["name"], "- press Ctrl+C to stop")
+    stream = sd.InputStream(device=info["index"], channels=channels,
+                            samplerate=rate, blocksize=block)
+    return stream, analyzer, block
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--port")
-    ap.add_argument("--device", default="BlackHole", help="audio input name")
-    ap.add_argument("--mic", action="store_true")
-    ap.add_argument("--style", choices=STYLES)
-    ap.add_argument("--song", help='"Artist - Title", for the lyrics style')
-    ap.add_argument("--smooth", action="store_true")
-    ap.add_argument("--test", action="store_true")
-    ap.add_argument("--list", action="store_true")
-    args = ap.parse_args()
-    if args.song:
-        args.style = "lyrics"
-
+    args = read_options()
     if args.list:
-        import sounddevice as sd
-        from serial.tools import list_ports
-        print(sd.query_devices())
-        for p in list_ports.comports():
-            print(p.device, "-", p.description)
+        show_devices()
         return
 
-    import serial
-    with serial.Serial(args.port or find_port(), 115200) as ser:
-        print("Connected to", ser.port)
-        time.sleep(2)              # the Mega restarts when the port opens
+    with open_light(args) as light:
+        if isinstance(light, Preview):
+            print("Showing the light here. Press Ctrl+C to stop")
+        else:
+            print("Connected to", light.port)
+            time.sleep(2)          # the Mega restarts when the port opens
         try:
             if args.test:
+                cycle_colors(light)
+            sound, analyzer, block = open_sound(args)
+            if isinstance(light, Preview):
+                light.analyzer = analyzer      # so it can show the style
+            with sound:
                 while True:
-                    for color in ([254, 0, 0], [0, 254, 0], [0, 0, 254]):
-                        for _ in range(20):
-                            ser.write(packet(color))
-                            time.sleep(0.05)
-
-            import sounddevice as sd
-            try:
-                info = sd.query_devices(None if args.mic else args.device, "input")
-            except ValueError:
-                sys.exit(f"Audio input '{args.device}' not found. Try --mic or --list.")
-            rate = int(info["default_samplerate"])
-            channels = min(2, info["max_input_channels"])
-            if args.style:
-                analyzer, block = StyleAnalyzer(rate, args.style), StyleAnalyzer.HOP
-                names = "  ".join(f"{i}={n}" for i, n in enumerate(STYLES, 1))
-                print("Style:", args.style, "- type a number and Enter to switch:", names)
-                follower = LyricsFollower(analyzer, args.song)
-                follower.start()
-                threading.Thread(target=read_keys, args=(analyzer, follower), daemon=True).start()
-            elif args.smooth:
-                analyzer, block = SmoothAnalyzer(rate), SmoothAnalyzer.HOP
-            else:
-                analyzer, block = Analyzer(rate), BLOCK
-            print("Listening to", info["name"], "- press Ctrl+C to stop")
-            with sd.InputStream(device=info["index"], channels=channels,
-                                samplerate=rate, blocksize=block) as stream:
-                while True:
-                    data, _ = stream.read(block)
-                    sound = data if args.style else data.mean(axis=1)
-                    ser.write(packet(analyzer.process(sound)))
+                    data, _ = sound.read(block)
+                    if not isinstance(analyzer, StyleAnalyzer):
+                        data = data.mean(axis=1)       # only the styles use stereo
+                    light.write(packet(analyzer.process(data)))
         except KeyboardInterrupt:
-            ser.write(packet([0, 0, 0]))
-            ser.flush()
+            light.write(packet([0, 0, 0]))
+            light.flush()
 
 
 if __name__ == "__main__":

@@ -14,6 +14,14 @@ STYLES = ["flow", "pulse", "spectrum", "sunset", "voice", "lyrics"]
 #  6 lyrics    like voice, but the words pick the color (see moods.py)
 
 
+def switch_style(analyzer, style):
+    # Carry on from the nearest matching color, so nothing spins around
+    analyzer.hue %= 1
+    analyzer.hue_goal = analyzer.hue
+    analyzer.style = style
+    print("Style:", style)
+
+
 class StyleAnalyzer:
     """One clean color at a time, moved by the beat and the loudness."""
 
